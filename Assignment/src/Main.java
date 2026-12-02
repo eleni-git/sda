@@ -1,104 +1,88 @@
-//TIP To <b>Run</b> code, press <shortcut actionId="Run"/> or
-// click the <icon src="AllIcons.Actions.Execute"/> icon in the gutter.
 import RenameMe.Dice.RandomSingleDiceShaker;
 import RenameMe.DiceShaker;
 
+import java.util.Arrays;
 import java.util.Iterator;
-import java.util.Random;
+import java.util.List;
 
 public class Main {
     public static void main(String[] args) {
-
+        GameId gameId = new GameId("GAME-2026-001");
         int rows = 5;
-        int cols = 6;
+        int cols = 5;
         int boardSize = rows * cols;
         int numPlayers = 2;
         String rulesUsed = "bouncing end, Hit and Wormhole";
 
-
         System.out.println("########################################");
         System.out.println("#         BOARD GAME SIMULATION        #");
         System.out.println("########################################");
-        System.out.println("Board Size: "+ boardSize + " squares");
+        System.out.println("Game ID: " + gameId.getId());
+        System.out.println("Board Size: " + boardSize + " squares");
         System.out.println("Number of Players: " + numPlayers);
         System.out.println("Game Rules: " + rulesUsed);
         System.out.println("########################################\n");
 
-
         DiceShaker diceShaker = new RandomSingleDiceShaker();
         Iterator<Integer> diceIterator = diceShaker.iterator();
 
-        int[][] board = new int[rows][cols];
-        int squareNum = 1;
-        for (int r = 0; r < rows; r++) {
-            for (int c = 0; c < cols; c++) {
-                board[r][c] = squareNum++;
-            }
-        }
+        // Define wormholes
+        List<Wormhole> wormholes = Arrays.asList(
+                new Wormhole(10, 16, "Hit a wormhole forwards! Boosted to square 16"),
+                new Wormhole(24, 18, "Hit a wormhole backwards! Sucked backward to square 18")
+        );
 
-
-        int[] playerPositions = new int[numPlayers];
-        int[] playerTurns = new int[numPlayers];
+        Position[] playerPositions = new Position[numPlayers];
+        TurnCount[] playerTurns = new TurnCount[numPlayers];
         for (int i = 0; i < numPlayers; i++) {
-            playerPositions[i] = 1; // All players start at square 1
-            playerTurns[i] = 0;
+            playerPositions[i] = new Position(1); //TO do: change this so blue forwards/ red back
+            playerTurns[i] = new TurnCount();
         }
 
         boolean gameWon = false;
         int currentPlayer = 0;
-        int totalTurnsAllPlayers = 0;
-        Random random = new Random();
+        TurnCount totalTurnsAllPlayers = new TurnCount();
 
-
-        while (!gameWon) {
+        while (!gameWon) { //look at compiler warning here - why always false?
             int playerDisplayNum = currentPlayer + 1;
-            int posBefore = playerPositions[currentPlayer];
+            Position posBefore = playerPositions[currentPlayer];
 
-            int roll = diceIterator.next();
+            DiceRoll roll = new DiceRoll(diceIterator.next());
 
-            int posAfter = posBefore + roll;
-            if (posAfter > boardSize) {
-                posAfter = boardSize;
+            // Move using Position Value Object logic
+            Position posAfter = posBefore.move(roll, boardSize);
+
+            // Check wormholes
+            for (Wormhole wormhole : wormholes) {
+                if (wormhole.appliesTo(posAfter)) {
+                    posAfter = wormhole.apply();
+                    System.out.println(wormhole.getDescription());
+                }
             }
 
-            // if wormhole
-            if (posAfter == 10) {
-                posAfter = 16;
-                System.out.println("Hit a wormhole forwards! Boosted to square " + posAfter);
-            } else if (posAfter == 24) {
-                posAfter = 18; // Wormhole drop backward
-                System.out.println(" Hit a wormhole backwards! Sucked backward to square " + posAfter);
-            }
-
-            // if hit player rule
+            // Hit another player rule -TO do: move this out
             for (int p = 0; p < numPlayers; p++) {
-                if (p != currentPlayer && playerPositions[p] == posAfter) {
-                    playerPositions[p] = 1;
-                    System.out.println("Hit a player! Player (number here) was hit and sent back to square 1!");
+                if (p != currentPlayer && playerPositions[p].equals(posAfter)) {
+                    playerPositions[p] = new Position(1);
+                    System.out.println("Hit a player! Player " + (p + 1) + " was hit and sent back to square 1!");
                 }
             }
 
             playerPositions[currentPlayer] = posAfter;
-            playerTurns[currentPlayer]++;
-            totalTurnsAllPlayers++;
-
+            playerTurns[currentPlayer] = playerTurns[currentPlayer].increment();
+            totalTurnsAllPlayers = totalTurnsAllPlayers.increment();
 
             System.out.println("Current Player: Player " + playerDisplayNum);
             System.out.println("Dice Roll Value: " + roll);
             System.out.println("Position Before Turn: " + posBefore);
             System.out.println("Position After Turn:  " + posAfter);
-
-
             System.out.println("Turns taken by Player " + playerDisplayNum + " so far: " + playerTurns[currentPlayer]);
             System.out.println("----------------------------------------");
 
-
-            //if end rule do here
-
-            if (posAfter == boardSize) {
+            if (posAfter.getValue() == boardSize) {
                 gameWon = true;
                 System.out.println("\n########################################");
-                System.out.println("#             GAME OVER                 #");
+                System.out.println("#             GAME OVER                #");
                 System.out.println("########################################");
                 System.out.println("Winning Player: Player " + playerDisplayNum);
                 System.out.println("Total Turns Taken By All Players: " + totalTurnsAllPlayers);
@@ -110,5 +94,3 @@ public class Main {
         }
     }
 }
-
-
