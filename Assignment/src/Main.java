@@ -1,3 +1,4 @@
+import RenameMe.Dice.DiceRoll;
 import RenameMe.Dice.RandomSingleDiceShaker;
 import RenameMe.DiceShaker;
 
@@ -24,7 +25,7 @@ public class Main {
         System.out.println("########################################\n");
 
         DiceShaker diceShaker = new RandomSingleDiceShaker();
-        Iterator<Integer> diceIterator = diceShaker.iterator();
+        Iterator<DiceRoll> diceIterator = diceShaker.iterator();
 
         // Define wormholes
         List<Wormhole> wormholes = Arrays.asList(

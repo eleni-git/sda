@@ -1,4 +1,6 @@
 package RenameMe;
 
-public interface DiceShaker extends Iterable<Integer> {
+import RenameMe.Dice.DiceRoll;
+
+public interface DiceShaker extends Iterable<DiceRoll> {
 }
