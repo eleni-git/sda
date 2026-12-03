@@ -1,6 +1,8 @@
+package RenameMe.Dice;
+
 import java.util.Objects;
 
-public class DiceRoll {
+public final class DiceRoll {
     private final int value;
 
     public DiceRoll(int value) {

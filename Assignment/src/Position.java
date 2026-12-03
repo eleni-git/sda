@@ -1,3 +1,5 @@
+import RenameMe.Dice.DiceRoll;
+
 import java.util.Objects;
 
 public class Position {

@@ -5,19 +5,19 @@ import java.util.Iterator;
 public class RandomSingleDiceShaker extends AbstractRandomDiceShaker {
 
     @Override
-    public Iterator<Integer> iterator() {
+    public Iterator<DiceRoll> iterator() {
         return new RandomSingleDiceIterator();
     }
 
-    private class RandomSingleDiceIterator implements Iterator<Integer> {
+    private class RandomSingleDiceIterator implements Iterator<DiceRoll> {
         @Override
         public boolean hasNext() {
             return true;
         }
 
         @Override
-        public Integer next() {
-            return shakeSingleDie();
+        public DiceRoll next() {
+            return new DiceRoll(shakeSingleDie());
         }
     }
 }
