@@ -4,7 +4,7 @@ import RenameMe.Dice.DiceRoll;
 
 import java.util.Objects;
 
-public class Position {
+public final class Position {
     private final int value;
 
     public Position(int value) {
