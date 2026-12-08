@@ -1,7 +1,5 @@
 package RenameMe.Dice;
 
-import RenameMe.DiceShaker;
-
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.NoSuchElementException;

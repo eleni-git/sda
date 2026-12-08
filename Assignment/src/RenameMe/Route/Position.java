@@ -1,3 +1,5 @@
+package RenameMe.Route;
+
 import RenameMe.Dice.DiceRoll;
 
 import java.util.Objects;
@@ -17,13 +19,6 @@ public class Position {
         return value;
     }
 
-    public Position move(DiceRoll roll, int maxBoardSize) {
-        int newPos = this.value + roll.getValue();
-        if (newPos > maxBoardSize) {
-            newPos = maxBoardSize; // Bouncing end rule, TO DO: consider other rules how this would work
-        }
-        return new Position(newPos);
-    }
 
     @Override
     public boolean equals(Object o) {

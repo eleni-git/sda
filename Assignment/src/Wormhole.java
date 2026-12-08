@@ -1,3 +1,5 @@
+import RenameMe.Route.Position;
+
 public class Wormhole {
     private final int sourcePosition;
     private final int targetPosition;

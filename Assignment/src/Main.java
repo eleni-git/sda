@@ -1,6 +1,10 @@
 import RenameMe.Dice.DiceRoll;
 import RenameMe.Dice.RandomSingleDiceShaker;
-import RenameMe.DiceShaker;
+import RenameMe.Dice.DiceShaker;
+import RenameMe.Route.BackwardRouteStrategy;
+import RenameMe.Route.ForwardRouteStrategy;
+import RenameMe.Route.Position;
+import RenameMe.Route.RouteStrategy;
 
 import java.util.Arrays;
 import java.util.Iterator;
@@ -27,6 +31,13 @@ public class Main {
         DiceShaker diceShaker = new RandomSingleDiceShaker();
         Iterator<DiceRoll> diceIterator = diceShaker.iterator();
 
+        RouteStrategy[] routes = {
+                new ForwardRouteStrategy(),
+                new BackwardRouteStrategy()
+        };
+
+
+
         // Define wormholes
         List<Wormhole> wormholes = Arrays.asList(
                 new Wormhole(10, 16, "Hit a wormhole forwards! Boosted to square 16"),
@@ -40,18 +51,19 @@ public class Main {
             playerTurns[i] = new TurnCount();
         }
 
-        boolean gameWon = false;
         int currentPlayer = 0;
         TurnCount totalTurnsAllPlayers = new TurnCount();
 
-        while (!gameWon) { //look at compiler warning here - why always false?
+        while (true) { //look at compiler warning here - why always false?
             int playerDisplayNum = currentPlayer + 1;
+            RouteStrategy route = routes[currentPlayer];
             Position posBefore = playerPositions[currentPlayer];
 
-            DiceRoll roll = new DiceRoll(diceIterator.next());
+            DiceRoll roll = diceIterator.next();
+            Position posAfter = route.calculateNextPosition(posBefore, roll, boardSize);
 
-            // Move using Position Value Object logic
-            Position posAfter = posBefore.move(roll, boardSize);
+            // Move using RenameMe.Route.Position Value Object logic
+            playerPositions[currentPlayer] = posAfter;
 
             // Check wormholes
             for (Wormhole wormhole : wormholes) {
@@ -81,7 +93,6 @@ public class Main {
             System.out.println("----------------------------------------");
 
             if (posAfter.getValue() == boardSize) {
-                gameWon = true;
                 System.out.println("\n########################################");
                 System.out.println("#             GAME OVER                #");
                 System.out.println("########################################");
