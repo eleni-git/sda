@@ -1,24 +1,17 @@
 package RenameMe.Route;
 
-import RenameMe.Dice.DiceRoll;
+import RenameMe.Board.Board;
 
-public class ForwardRouteStrategy implements RouteStrategy{
-    @Override
-    public Position getInitialPosition(int maxBoardSize) {
-        return new Position(1);
-    }
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
 
-    @Override
-    public Position calculateNextPosition(Position currentPosition, DiceRoll roll, int maxBoardSize) {
-        int newPos = currentPosition.getValue() + roll.getValue();
-        if (newPos > maxBoardSize) {
-            newPos = maxBoardSize; // land on end rule hhere -> maybe refactor out?
-        }
-        return new Position(newPos);
-    }
 
+public class ForwardRouteStrategy implements RouteStrategy {
     @Override
-    public boolean hasReachedWinningPosition(Position position, int maxBoardSize) {
-        return position.getValue() == maxBoardSize;
+    public Route buildRoute(Board board) {
+        List<Position> reversed = new ArrayList<>(board.getPositions());
+        Collections.reverse(reversed);
+        return new Route(reversed);
     }
 }
