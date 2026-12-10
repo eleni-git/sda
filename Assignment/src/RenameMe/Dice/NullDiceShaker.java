@@ -1,7 +1,5 @@
 package RenameMe.Dice;
 
-import RenameMe.DiceShaker;
-
 import java.util.Collections;
 import java.util.Iterator;
 

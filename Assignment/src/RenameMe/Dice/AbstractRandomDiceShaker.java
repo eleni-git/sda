@@ -1,6 +1,5 @@
 package RenameMe.Dice;
 
-import RenameMe.DiceShaker;
 import java.util.Random;
 
 public abstract class AbstractRandomDiceShaker implements DiceShaker {

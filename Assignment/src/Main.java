@@ -1,97 +1,103 @@
+import RenameMe.Board.Board;
+import RenameMe.Board.Colour;
 import RenameMe.Dice.DiceRoll;
-import RenameMe.Dice.RandomSingleDiceShaker;
-import RenameMe.DiceShaker;
+import RenameMe.Dice.RandomDoubleDiceShaker;
+import RenameMe.Route.Position;
+import RenameMe.Route.Route;
+import RenameMe.Route.StandardRoutes;
 
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 
 public class Main {
+
     public static void main(String[] args) {
-        GameId gameId = new GameId("GAME-2026-001");
-        int rows = 5;
-        int cols = 5;
-        int boardSize = rows * cols;
-        int numPlayers = 2;
-        String rulesUsed = "bouncing end, Hit and Wormhole";
+        play(new GameId("GAME-001"), Board.SMALL,
+                List.of(Colour.RED, Colour.BLUE));
+
+        play(new GameId("GAME-002"), Board.LARGE,
+                List.of(Colour.RED, Colour.BLUE, Colour.GREEN, Colour.YELLOW));
+    }
+    //to do: how to make this replayable, reusable etc. hsould main be factory/calling factories?
+    private static void play(GameId gameId, Board board, List<Colour> players) {
+        int numPlayers = players.size();
 
         System.out.println("########################################");
         System.out.println("#         BOARD GAME SIMULATION        #");
         System.out.println("########################################");
         System.out.println("Game ID: " + gameId.getId());
-        System.out.println("Board Size: " + boardSize + " squares");
+        System.out.println("Board: " + board);
         System.out.println("Number of Players: " + numPlayers);
-        System.out.println("Game Rules: " + rulesUsed);
+        System.out.println("Game Rules: overshoot wins, hit sends home, wormholes");
+
+        Route[] routes = new Route[numPlayers];
+        for (int i = 0; i < numPlayers; i++) {
+            routes[i] = StandardRoutes.routeFor(players.get(i), board);
+            System.out.println(players.get(i) + " " + routes[i]);
+        }
         System.out.println("########################################\n");
 
-        DiceShaker diceShaker = new RandomSingleDiceShaker();
-        Iterator<DiceRoll> diceIterator = diceShaker.iterator();
+        Iterator<DiceRoll> dice = new RandomDoubleDiceShaker().iterator();
 
-        // Define wormholes
         List<Wormhole> wormholes = Arrays.asList(
                 new Wormhole(10, 16, "Hit a wormhole forwards! Boosted to square 16"),
                 new Wormhole(24, 18, "Hit a wormhole backwards! Sucked backward to square 18")
         );
 
-        Position[] playerPositions = new Position[numPlayers];
-        TurnCount[] playerTurns = new TurnCount[numPlayers];
+        Position[] positions = new Position[numPlayers];
+        TurnCount[] turns = new TurnCount[numPlayers];
         for (int i = 0; i < numPlayers; i++) {
-            playerPositions[i] = new Position(1); //TO do: change this so blue forwards/ red back
-            playerTurns[i] = new TurnCount();
+            positions[i] = routes[i].home();
+            turns[i] = new TurnCount();
         }
 
-        boolean gameWon = false;
-        int currentPlayer = 0;
-        TurnCount totalTurnsAllPlayers = new TurnCount();
+        int current = 0;
+        TurnCount totalTurns = new TurnCount();
 
-        while (!gameWon) { //look at compiler warning here - why always false?
-            int playerDisplayNum = currentPlayer + 1;
-            Position posBefore = playerPositions[currentPlayer];
+        while (true) {
+            Colour colour = players.get(current);
+            Route route = routes[current];
+            Position before = positions[current];
 
-            DiceRoll roll = new DiceRoll(diceIterator.next());
+            DiceRoll roll = dice.next();
+            Position after = route.advance(before, roll);
 
-            // Move using Position Value Object logic
-            Position posAfter = posBefore.move(roll, boardSize);
-
-            // Check wormholes
             for (Wormhole wormhole : wormholes) {
-                if (wormhole.appliesTo(posAfter)) {
-                    posAfter = wormhole.apply();
+                if (wormhole.appliesTo(after)) {
+                    after = wormhole.apply();
                     System.out.println(wormhole.getDescription());
+                    break; // one teleport per move
                 }
             }
 
-            // Hit another player rule -TO do: move this out
+            //to do: change to hit rule later
             for (int p = 0; p < numPlayers; p++) {
-                if (p != currentPlayer && playerPositions[p].equals(posAfter)) {
-                    playerPositions[p] = new Position(1);
-                    System.out.println("Hit a player! Player " + (p + 1) + " was hit and sent back to square 1!");
+                if (p != current && positions[p].equals(after)) {
+                    positions[p] = routes[p].home();
+                    System.out.println("Hit! " + players.get(p) + " sent back to Home.");
                 }
             }
 
-            playerPositions[currentPlayer] = posAfter;
-            playerTurns[currentPlayer] = playerTurns[currentPlayer].increment();
-            totalTurnsAllPlayers = totalTurnsAllPlayers.increment();
+            positions[current] = after;
+            turns[current] = turns[current].increment();
+            totalTurns = totalTurns.increment();
 
-            System.out.println("Current Player: Player " + playerDisplayNum);
-            System.out.println("Dice Roll Value: " + roll);
-            System.out.println("Position Before Turn: " + posBefore);
-            System.out.println("Position After Turn:  " + posAfter);
-            System.out.println("Turns taken by Player " + playerDisplayNum + " so far: " + playerTurns[currentPlayer]);
+            System.out.println(colour + " turn " + turns[current] + " rolls " + roll);
+            System.out.println(colour + " moves from " + before + " to " + after);
             System.out.println("----------------------------------------");
 
-            if (posAfter.getValue() == boardSize) {
-                gameWon = true;
+            if (after.equals(route.end())) {
                 System.out.println("\n########################################");
                 System.out.println("#             GAME OVER                #");
                 System.out.println("########################################");
-                System.out.println("Winning Player: Player " + playerDisplayNum);
-                System.out.println("Total Turns Taken By All Players: " + totalTurnsAllPlayers);
-                System.out.println("########################################");
-                break;
+                System.out.println(colour + " wins in " + turns[current] + " turns.");
+                System.out.println("Total turns: " + totalTurns);
+                System.out.println("########################################\n");
+                return;
             }
 
-            currentPlayer = (currentPlayer + 1) % numPlayers; //check if its more efficient to infinite loop?
+            current = (current + 1) % numPlayers;
         }
     }
 }
