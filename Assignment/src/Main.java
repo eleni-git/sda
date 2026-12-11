@@ -5,6 +5,8 @@ import RenameMe.Dice.RandomDoubleDiceShaker;
 import RenameMe.Route.Position;
 import RenameMe.Route.Route;
 import RenameMe.Route.StandardRoutes;
+import RenameMe.Rules.BounceOnEndRuleStrategy;
+import RenameMe.Rules.EndRuleStrategy;
 
 import java.util.Arrays;
 import java.util.Iterator;
@@ -54,30 +56,18 @@ public class Main {
 
         int current = 0;
         TurnCount totalTurns = new TurnCount();
-
+        EndRuleStrategy endRuleStrategy = new BounceOnEndRuleStrategy();
         while (true) {
             Colour colour = players.get(current);
             Route route = routes[current];
             Position before = positions[current];
 
             DiceRoll roll = dice.next();
-            Position after = route.advance(before, roll);
+            Position after = endRuleStrategy.move(route, before, roll);
 
-            for (Wormhole wormhole : wormholes) {
-                if (wormhole.appliesTo(after)) {
-                    after = wormhole.apply();
-                    System.out.println(wormhole.getDescription());
-                    break; // one teleport per move
-                }
-            }
 
-            //to do: change to hit rule later
-            for (int p = 0; p < numPlayers; p++) {
-                if (p != current && positions[p].equals(after)) {
-                    positions[p] = routes[p].home();
-                    System.out.println("Hit! " + players.get(p) + " sent back to Home.");
-                }
-            }
+
+
 
             positions[current] = after;
             turns[current] = turns[current].increment();
