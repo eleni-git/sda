@@ -7,7 +7,10 @@ import RenameMe.Route.Route;
 import RenameMe.Route.StandardRoutes;
 import RenameMe.Rules.BounceOnEndRuleStrategy;
 import RenameMe.Rules.EndRuleStrategy;
+import RenameMe.Rules.ForfeitOnHitRuleStrategy;
+import RenameMe.Rules.HitRuleStrategy;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
@@ -56,7 +59,10 @@ public class Main {
 
         int current = 0;
         TurnCount totalTurns = new TurnCount();
-        EndRuleStrategy endRuleStrategy = new BounceOnEndRuleStrategy();
+
+        EndRuleStrategy endRuleStrategy = new BounceOnEndRuleStrategy(); //change teh rules on how game ends
+        HitRuleStrategy hitRule = new ForfeitOnHitRuleStrategy(); //change what happens when players hit each other
+
         while (true) {
             Colour colour = players.get(current);
             Route route = routes[current];
@@ -65,7 +71,14 @@ public class Main {
             DiceRoll roll = dice.next();
             Position after = endRuleStrategy.move(route, before, roll);
 
-
+            // hit check - add wormholes before(?) this so final square is checked for hit
+            List<Position> others = new ArrayList<>();
+            for (int p = 0; p < numPlayers; p++) {
+                if (p != current) {
+                    others.add(positions[p]);
+                }
+            }
+            after = hitRule.resolve(before, after, others);
 
 
 
