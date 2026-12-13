@@ -5,10 +5,7 @@ import RenameMe.Dice.RandomDoubleDiceShaker;
 import RenameMe.Route.Position;
 import RenameMe.Route.Route;
 import RenameMe.Route.StandardRoutes;
-import RenameMe.Rules.BounceOnEndRuleStrategy;
-import RenameMe.Rules.EndRuleStrategy;
-import RenameMe.Rules.ForfeitOnHitRuleStrategy;
-import RenameMe.Rules.HitRuleStrategy;
+import RenameMe.Rules.*;
 
 import java.util.ArrayList;
 import java.util.Arrays;
@@ -36,6 +33,7 @@ public class Main {
         System.out.println("Number of Players: " + numPlayers);
         System.out.println("Game Rules: overshoot wins, hit sends home, wormholes");
 
+
         Route[] routes = new Route[numPlayers];
         for (int i = 0; i < numPlayers; i++) {
             routes[i] = StandardRoutes.routeFor(players.get(i), board);
@@ -45,10 +43,12 @@ public class Main {
 
         Iterator<DiceRoll> dice = new RandomDoubleDiceShaker().iterator();
 
-        List<Wormhole> wormholes = Arrays.asList(
-                new Wormhole(10, 16, "Hit a wormhole forwards! Boosted to square 16"),
-                new Wormhole(24, 18, "Hit a wormhole backwards! Sucked backward to square 18")
-        );
+        WormholeLayout layout = new ConfiguredWormholeLayout(
+                List.of(new Wormhole(new Position(4), new Position(9)),
+                        new Wormhole(new Position(19), new Position(23))),
+                board, Arrays.asList(routes));
+        WormholeRule wormholeRule = new TeleportOnWormholeRule(layout);
+
 
         Position[] positions = new Position[numPlayers];
         TurnCount[] turns = new TurnCount[numPlayers];
@@ -70,7 +70,11 @@ public class Main {
 
             DiceRoll roll = dice.next();
             Position after = endRuleStrategy.move(route, before, roll);
-
+            Position landed = after;
+            after = wormholeRule.apply(after);
+            if (!after.equals(landed)) {
+                System.out.println(colour + " lands on " + landed + " and is teleported to " + after);
+            }
             // hit check - add wormholes before(?) this so final square is checked for hit
             List<Position> others = new ArrayList<>();
             for (int p = 0; p < numPlayers; p++) {
