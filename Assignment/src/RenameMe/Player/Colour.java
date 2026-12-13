@@ -1,4 +1,4 @@
-package RenameMe.Board;
+package RenameMe.Player;
 
 import java.util.Objects;
 //This adds colour, to do: in arhictecture branch move this out as bad its presentation in domain

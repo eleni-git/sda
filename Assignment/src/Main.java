@@ -1,14 +1,10 @@
 import RenameMe.Board.Board;
-import RenameMe.Board.Colour;
+import RenameMe.Player.*;
 import RenameMe.Dice.DiceRoll;
 import RenameMe.Dice.RandomDoubleDiceShaker;
-import RenameMe.Route.Position;
-import RenameMe.Route.Route;
+import RenameMe.Route.*;
 import RenameMe.Route.StandardRoutes;
 import RenameMe.Rules.*;
-
-import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Iterator;
 import java.util.List;
 
@@ -22,89 +18,68 @@ public class Main {
                 List.of(Colour.RED, Colour.BLUE, Colour.GREEN, Colour.YELLOW));
     }
     //to do: how to make this replayable, reusable etc. hsould main be factory/calling factories?
-    private static void play(GameId gameId, Board board, List<Colour> players) {
-        int numPlayers = players.size();
+    private static void play(GameId gameId, Board board, List<Colour> colours) {
+        List<Player> players = colours.stream()
+                .map(c -> new Player(c, StandardRoutes.routeFor(c, board)))
+                .toList();
+        List<Route> routes = players.stream().map(Player::route).toList();
+        // CHANGED: rules created BEFORE the banner so it can print them
+        EndRuleStrategy endRule = new BounceOnEndRuleStrategy();
+        HitRuleStrategy hitRule = new ForfeitOnHitRuleStrategy();
+        WormholeLayout layout = new ConfiguredWormholeLayout(
+                List.of(new Wormhole(new Position(4), new Position(9)),
+                        new Wormhole(new Position(19), new Position(23))),
+                board, routes);
+        WormholeRule wormholeRule = new TeleportOnWormholeRule(layout);
+
+        PlayerSelector selector = new ForwardPlayerSelector(players);
+        Iterator<DiceRoll> dice = new RandomDoubleDiceShaker().iterator();
+        TurnCount totalTurns = new TurnCount();
 
         System.out.println("########################################");
         System.out.println("#         BOARD GAME SIMULATION        #");
         System.out.println("########################################");
         System.out.println("Game ID: " + gameId.getId());
         System.out.println("Board: " + board);
-        System.out.println("Number of Players: " + numPlayers);
-        System.out.println("Game Rules: overshoot wins, hit sends home, wormholes");
-
-
-        Route[] routes = new Route[numPlayers];
-        for (int i = 0; i < numPlayers; i++) {
-            routes[i] = StandardRoutes.routeFor(players.get(i), board);
-            System.out.println(players.get(i) + " " + routes[i]);
-        }
-        System.out.println("########################################\n");
-
-        Iterator<DiceRoll> dice = new RandomDoubleDiceShaker().iterator();
-
-        WormholeLayout layout = new ConfiguredWormholeLayout(
-                List.of(new Wormhole(new Position(4), new Position(9)),
-                        new Wormhole(new Position(19), new Position(23))),
-                board, Arrays.asList(routes));
-        WormholeRule wormholeRule = new TeleportOnWormholeRule(layout);
-
-
-        Position[] positions = new Position[numPlayers];
-        TurnCount[] turns = new TurnCount[numPlayers];
-        for (int i = 0; i < numPlayers; i++) {
-            positions[i] = routes[i].home();
-            turns[i] = new TurnCount();
-        }
-
-        int current = 0;
-        TurnCount totalTurns = new TurnCount();
-
-        EndRuleStrategy endRuleStrategy = new BounceOnEndRuleStrategy(); //change teh rules on how game ends
-        HitRuleStrategy hitRule = new ForfeitOnHitRuleStrategy(); //change what happens when players hit each other
+        System.out.println("Number of Players: " + players.size());
+        System.out.println("Game Rules: overshoot wins, hit sends home, wormholes"); //to do: pass in rules
 
         while (true) {
-            Colour colour = players.get(current);
-            Route route = routes[current];
-            Position before = positions[current];
-
+            Player player = selector.next();
             DiceRoll roll = dice.next();
-            Position after = endRuleStrategy.move(route, before, roll);
+            Position before = player.position();
+
+            Position after = endRule.move(player.route(), before, roll);
+
             Position landed = after;
             after = wormholeRule.apply(after);
             if (!after.equals(landed)) {
-                System.out.println(colour + " lands on " + landed + " and is teleported to " + after);
+                System.out.println(player + " lands on " + landed + " and is teleported to " + after);
             }
-            // hit check - add wormholes before(?) this so final square is checked for hit
-            List<Position> others = new ArrayList<>();
-            for (int p = 0; p < numPlayers; p++) {
-                if (p != current) {
-                    others.add(positions[p]);
-                }
-            }
+
+            List<Position> others = players.stream()
+                    .filter(p -> p != player)
+                    .map(Player::position)
+                    .toList();
             after = hitRule.resolve(before, after, others);
 
-
-
-            positions[current] = after;
-            turns[current] = turns[current].increment();
+            player.moveTo(after);
+            player.recordTurn();
             totalTurns = totalTurns.increment();
-
-            System.out.println(colour + " turn " + turns[current] + " rolls " + roll);
-            System.out.println(colour + " moves from " + before + " to " + after);
+            System.out.println(player + " turn " + player.turns() + " rolls " + roll);
+            System.out.println(player + " moves from " + before + " to " + after);
             System.out.println("----------------------------------------");
 
-            if (after.equals(route.end())) {
+            if (player.hasWon()) {
                 System.out.println("\n########################################");
                 System.out.println("#             GAME OVER                #");
                 System.out.println("########################################");
-                System.out.println(colour + " wins in " + turns[current] + " turns.");
+                System.out.println(player + " wins in " + player.turns() + " turns.");
                 System.out.println("Total turns: " + totalTurns);
                 System.out.println("########################################\n");
                 return;
             }
 
-            current = (current + 1) % numPlayers;
         }
     }
 }
