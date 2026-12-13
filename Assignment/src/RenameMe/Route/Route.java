@@ -48,14 +48,6 @@ public final class Route {
         return index;
     }
 
-    /**
-     * TEMPORARY: moves along the route and clamps at End (land on or overshoot).
-     * This moves to an EndRule Strategy in week3/end-rule.
-     */
-    public Position advance(Position current, DiceRoll roll) {
-        int target = Math.min(indexOf(current) + roll.getValue(), lastIndex());
-        return positions.get(target);
-    }
 
     @Override
     public boolean equals(Object o) {
