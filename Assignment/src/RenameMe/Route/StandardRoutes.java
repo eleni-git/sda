@@ -1,7 +1,7 @@
 package RenameMe.Route;
 
 import RenameMe.Board.Board;
-import RenameMe.Board.Colour;
+import RenameMe.Player.Colour;
 import java.util.Map;
 
 //To do: consider replacing with factory?
