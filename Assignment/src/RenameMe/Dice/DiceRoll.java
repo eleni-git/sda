@@ -2,7 +2,7 @@ package RenameMe.Dice;
 
 import java.util.Objects;
 
-public final class DiceRoll {
+public final class DiceRoll implements Comparable<DiceRoll>{
     private final int value;
 
     public DiceRoll(int value) {
@@ -32,5 +32,11 @@ public final class DiceRoll {
     @Override
     public String toString() {
         return String.valueOf(value);
+    }
+
+    @Override
+    public int compareTo(DiceRoll other) {
+        Objects.requireNonNull(other, "other");
+        return Integer.compare(value, other.value);
     }
 }

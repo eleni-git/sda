@@ -1,10 +1,15 @@
 import RenameMe.Board.Board;
+import RenameMe.Bridge.GameSummary;
+import RenameMe.Bridge.MarkdownReportPrinter;
+import RenameMe.Bridge.StatisticsReport;
 import RenameMe.Player.*;
 import RenameMe.Dice.DiceRoll;
 import RenameMe.Dice.RandomDoubleDiceShaker;
 import RenameMe.Route.*;
 import RenameMe.Route.StandardRoutes;
 import RenameMe.Rules.*;
+
+import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
@@ -35,6 +40,7 @@ public class Main {
         PlayerSelector selector = new ForwardPlayerSelector(players);
         Iterator<DiceRoll> dice = new RandomDoubleDiceShaker().iterator();
         TurnCount totalTurns = new TurnCount();
+        List<DiceRoll> rolls = new ArrayList<>();
 
         System.out.println("########################################");
         System.out.println("#         BOARD GAME SIMULATION        #");
@@ -47,6 +53,7 @@ public class Main {
         while (true) {
             Player player = selector.next();
             DiceRoll roll = dice.next();
+            rolls.add(roll);
             Position before = player.position();
 
             Position after = endRule.move(player.route(), before, roll);
@@ -71,12 +78,11 @@ public class Main {
             System.out.println("----------------------------------------");
 
             if (player.hasWon()) {
-                System.out.println("\n########################################");
-                System.out.println("#             GAME OVER                #");
-                System.out.println("########################################");
-                System.out.println(player + " wins in " + player.turns() + " turns.");
-                System.out.println("Total turns: " + totalTurns);
-                System.out.println("########################################\n");
+                GameSummary summary = GameSummary.of(player, players, totalTurns, rolls);
+                new StatisticsReport(new ConsoleReportPrinter(System.out)).print(summary);
+
+                new StatisticsReport(new MarkdownReportPrinter(System.out)).print(summary); //temp - remove later?
+                System.out.println();
                 return;
             }
 
