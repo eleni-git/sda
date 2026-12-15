@@ -1,12 +1,15 @@
 import RenameMe.Board.Board;
+import RenameMe.Bridge.ConsoleReportPrinter;
 import RenameMe.Bridge.GameSummary;
 import RenameMe.Bridge.MarkdownReportPrinter;
 import RenameMe.Bridge.StatisticsReport;
+import RenameMe.Game.GameFactory;
+import RenameMe.Game.LargeGameFactory;
+import RenameMe.Game.SmallGameFactory;
 import RenameMe.Player.*;
 import RenameMe.Dice.DiceRoll;
 import RenameMe.Dice.RandomDoubleDiceShaker;
 import RenameMe.Route.*;
-import RenameMe.Route.StandardRoutes;
 import RenameMe.Rules.*;
 
 import java.util.ArrayList;
@@ -16,19 +19,17 @@ import java.util.List;
 public class Main {
 
     public static void main(String[] args) {
-        play(new GameId("GAME-001"), Board.SMALL,
-                List.of(Colour.RED, Colour.BLUE));
-
-        play(new GameId("GAME-002"), Board.LARGE,
-                List.of(Colour.RED, Colour.BLUE, Colour.GREEN, Colour.YELLOW));
+        play(new GameId("GAME-001"), new SmallGameFactory());
+        play(new GameId("GAME-002"), new LargeGameFactory());
     }
-    //to do: how to make this replayable, reusable etc. hsould main be factory/calling factories?
-    private static void play(GameId gameId, Board board, List<Colour> colours) {
-        List<Player> players = colours.stream()
-                .map(c -> new Player(c, StandardRoutes.routeFor(c, board)))
-                .toList();
+    //to do: how to make this replayable, reusable etc.
+    private static void play(GameId gameId, GameFactory factory) {
+        Board board = factory.createBoard();
+        List<Player> players = factory.createPlayers();
+        System.out.println("Setup: " + factory.name());
         List<Route> routes = players.stream().map(Player::route).toList();
-        // CHANGED: rules created BEFORE the banner so it can print them
+
+
         EndRuleStrategy endRule = new BounceOnEndRuleStrategy();
         HitRuleStrategy hitRule = new ForfeitOnHitRuleStrategy();
         WormholeLayout layout = new ConfiguredWormholeLayout(
