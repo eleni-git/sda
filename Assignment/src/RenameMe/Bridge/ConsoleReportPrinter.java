@@ -17,9 +17,10 @@ public class ConsoleReportPrinter implements ReportPrinter {
         out.println("# " + text);
         out.println("########################################");
     }
-
+//TOdO: formative feedback given here
     @Override
     public void line(String text) {
         out.println(text);
-    }
+    } //game code has produced the text
+    //game code should create a payload/structured object to create the string
 }
