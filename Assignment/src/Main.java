@@ -26,7 +26,7 @@ public class Main {
     private static void play(GameId gameId, GameFactory factory) {
         Board board = factory.createBoard();
         List<Player> players = factory.createPlayers();
-        System.out.println("Setup: " + factory.name());
+        System.out.println("Setup: "); //to do: add setup/game details - print or?
         List<Route> routes = players.stream().map(Player::route).toList();
 
 
@@ -38,7 +38,7 @@ public class Main {
                 board, routes);
         WormholeRule wormholeRule = new TeleportOnWormholeRule(layout);
 
-        PlayerSelector selector = new ForwardPlayerSelector(players);
+
         Iterator<DiceRoll> dice = new RandomDoubleDiceShaker().iterator();
         TurnCount totalTurns = new TurnCount();
         List<DiceRoll> rolls = new ArrayList<>();
@@ -51,8 +51,8 @@ public class Main {
         System.out.println("Number of Players: " + players.size());
         System.out.println("Game Rules: overshoot wins, hit sends home, wormholes"); //to do: pass in rules
 
-        while (true) {
-            Player player = selector.next();
+        for (Player player : new PlayerTurns(players)) {
+
             DiceRoll roll = dice.next();
             rolls.add(roll);
             Position before = player.position();
