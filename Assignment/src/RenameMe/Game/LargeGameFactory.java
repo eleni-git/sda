@@ -11,14 +11,14 @@ import RenameMe.Route.RotatedRouteStrategy;
 import java.util.List;
 
 // Large 6x6 board with four players
-public class LargeGameFactory implements GameFactory {
+public class LargeGameFactory extends AbstractGameFactory {
     @Override
-    public Board createBoard() {
+    public Board doCreateBoard() {
         return Board.LARGE;
     }
 
     @Override
-    public List<Player> createPlayers() {
+    public List<Player> doCreatePlayers() {
         return List.of(
                 new Player(Colour.RED, new ForwardRouteStrategy().buildRoute(Board.LARGE)),
                 new Player(Colour.BLUE, new RotatedRouteStrategy().buildRoute(Board.LARGE)),

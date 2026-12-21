@@ -10,17 +10,16 @@ import RenameMe.Route.RotatedRouteStrategy;
 import java.util.List;
 
 // 5x5 board with two players
-public class SmallGameFactory implements GameFactory {
+public class SmallGameFactory extends AbstractGameFactory {
     @Override
-    public Board createBoard() {
+    public Board doCreateBoard() {
         return Board.SMALL;
     }
 
     @Override
-    public List<Player> createPlayers() {
+    public List<Player> doCreatePlayers() {
         return List.of(
                 new Player(Colour.RED, new ForwardRouteStrategy().buildRoute(Board.SMALL)),
                 new Player(Colour.BLUE, new BackwardRouteStrategy().buildRoute(Board.SMALL)));
     }
-
 }
