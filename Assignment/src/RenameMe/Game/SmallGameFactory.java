@@ -20,6 +20,6 @@ public class SmallGameFactory extends AbstractGameFactory {
     public List<Player> doCreatePlayers() {
         return List.of(
                 new Player(Colour.RED, new ForwardRouteStrategy().buildRoute(Board.SMALL)),
-                new Player(Colour.BLUE, new BackwardRouteStrategy().buildRoute(Board.SMALL)));
+                new Player(Colour.BLUE, new RotatedRouteStrategy().buildRoute(Board.SMALL)));
     }
 }
