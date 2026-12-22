@@ -10,8 +10,6 @@ import java.util.List;
 public class ForwardRouteStrategy implements RouteStrategy {
     @Override
     public Route buildRoute(Board board) {
-        List<Position> reversed = new ArrayList<>(board.getPositions());
-        Collections.reverse(reversed);
-        return new Route(reversed);
+        return new Route(board.getPositions());
     }
 }

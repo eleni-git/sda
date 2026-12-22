@@ -3,14 +3,16 @@ import RenameMe.Bridge.ConsoleReportPrinter;
 import RenameMe.Bridge.GameSummary;
 import RenameMe.Bridge.MarkdownReportPrinter;
 import RenameMe.Bridge.StatisticsReport;
+import RenameMe.Dice.DiceShaker;
+import RenameMe.Dice.FixedDiceShaker;
+import RenameMe.Game.GameConfiguration;
 import RenameMe.Game.GameFactory;
-import RenameMe.Game.LargeGameFactory;
-import RenameMe.Game.SmallGameFactory;
 import RenameMe.Player.*;
 import RenameMe.Dice.DiceRoll;
 import RenameMe.Dice.RandomDoubleDiceShaker;
-import RenameMe.Route.*;
+import RenameMe.Route.Position;
 import RenameMe.Rules.*;
+
 
 import java.util.ArrayList;
 import java.util.Iterator;
@@ -19,27 +21,27 @@ import java.util.List;
 public class Main {
 
     public static void main(String[] args) {
-        play(new GameId("GAME-001"), new SmallGameFactory());
-        play(new GameId("GAME-002"), new LargeGameFactory());
+        play(new GameId("GAME-001"), GameConfiguration.basic(), new RandomDoubleDiceShaker());
+        play(new GameId("GAME-002"), GameConfiguration.exactEnd(), new RandomDoubleDiceShaker());
+        play(new GameId("GAME-003"), GameConfiguration.hit(), new RandomDoubleDiceShaker());
+        play(new GameId("GAME-004"), GameConfiguration.teleport(), new RandomDoubleDiceShaker());
+        play(new GameId("GAME-005"), GameConfiguration.large(), new RandomDoubleDiceShaker());
+
+        play(new GameId("GAME-006"), GameConfiguration.basic(), new FixedDiceShaker(12, 10, 12));
     }
     //to do: how to make this replayable, reusable etc.
-    private static void play(GameId gameId, GameFactory factory) {
+    private static void play(GameId gameId, GameConfiguration config, DiceShaker shaker) {
+        GameFactory factory = config.boardSize().factory();
         Board board = factory.createBoard();
         List<Player> players = factory.createPlayers();
-        System.out.println("Setup: "); //to do: add setup/game details - print or?
-        List<Route> routes = players.stream().map(Player::route).toList();
 
+        EndRuleStrategy endRule = config.endRule().strategy();
+        HitRuleStrategy hitRule = config.hitRule().strategy();
+        WormholeLayout wormholes = config.wormholeLayout();
+        Iterator<DiceRoll> dice = shaker.iterator();
 
-        EndRuleStrategy endRule = new BounceOnEndRuleStrategy();
-        HitRuleStrategy hitRule = new ForfeitOnHitRuleStrategy();
-        WormholeLayout layout = new ConfiguredWormholeLayout(
-                List.of(new Wormhole(new Position(4), new Position(9)),
-                        new Wormhole(new Position(19), new Position(23))),
-                board, routes);
-        WormholeRule wormholeRule = new TeleportOnWormholeRule(layout);
+        System.out.println("Game Rules: " + config.describe());
 
-
-        Iterator<DiceRoll> dice = new RandomDoubleDiceShaker().iterator();
         TurnCount totalTurns = new TurnCount();
         List<DiceRoll> rolls = new ArrayList<>();
 
@@ -47,9 +49,7 @@ public class Main {
         System.out.println("#         BOARD GAME SIMULATION        #");
         System.out.println("########################################");
         System.out.println("Game ID: " + gameId.getId());
-        System.out.println("Board: " + board);
-        System.out.println("Number of Players: " + players.size());
-        System.out.println("Game Rules: overshoot wins, hit sends home, wormholes"); //to do: pass in rules
+        System.out.println("Game Rules: " + config.describe());
 
         for (Player player : new PlayerTurns(players)) {
 
@@ -60,7 +60,7 @@ public class Main {
             Position after = endRule.move(player.route(), before, roll);
 
             Position landed = after;
-            after = wormholeRule.apply(after);
+            after = wormholes.exitFrom(after);
             if (!after.equals(landed)) {
                 System.out.println(player + " lands on " + landed + " and is teleported to " + after);
             }
