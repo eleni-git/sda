@@ -1,23 +1,25 @@
 package RenameMe.Dice;
 
 import java.util.Iterator;
+import java.util.Random;
 
-public class RandomSingleDiceShaker extends AbstractRandomDiceShaker {
+public class RandomSingleDiceShaker implements DiceShaker {
+
+
+    private final Random random = new Random();
 
     @Override
     public Iterator<DiceRoll> iterator() {
-        return new RandomSingleDiceIterator();
-    }
+        return new Iterator<>() {
+            @Override
+            public boolean hasNext() {
+                return true;
+            }
 
-    private class RandomSingleDiceIterator implements Iterator<DiceRoll> {
-        @Override
-        public boolean hasNext() {
-            return true;
-        }
-
-        @Override
-        public DiceRoll next() {
-            return new DiceRoll(shakeSingleDie());
-        }
+            @Override
+            public DiceRoll next() {
+                return new DiceRoll(random.nextInt(6) + 1);
+            }
+        };
     }
 }
