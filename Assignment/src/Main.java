@@ -1,36 +1,44 @@
 import RenameMe.Board.Board;
 import RenameMe.Bridge.ConsoleReportPrinter;
 import RenameMe.Bridge.GameSummary;
-import RenameMe.Bridge.MarkdownReportPrinter;
 import RenameMe.Bridge.StatisticsReport;
+import RenameMe.Dice.DiceRoll;
 import RenameMe.Dice.DiceShaker;
 import RenameMe.Dice.FixedDiceShaker;
+import RenameMe.Dice.RecordingDiceShakerDecorator;
 import RenameMe.Game.GameConfiguration;
 import RenameMe.Game.GameFactory;
-import RenameMe.Player.*;
-import RenameMe.Dice.DiceRoll;
-import RenameMe.Dice.RandomDoubleDiceShaker;
+import RenameMe.Player.Player;
+import RenameMe.Player.PlayerTurns;
+import RenameMe.Player.TurnCount;
 import RenameMe.Route.Position;
-import RenameMe.Rules.*;
+import RenameMe.Rules.EndRuleStrategy;
+import RenameMe.Rules.HitRuleStrategy;
+import RenameMe.Rules.WormholeLayout;
 
-
-import java.util.ArrayList;
 import java.util.Iterator;
 import java.util.List;
 
 public class Main {
 
     public static void main(String[] args) {
-        play(new GameId("GAME-001"), GameConfiguration.basic(), new RandomDoubleDiceShaker());
-        play(new GameId("GAME-002"), GameConfiguration.exactEnd(), new RandomDoubleDiceShaker());
-        play(new GameId("GAME-003"), GameConfiguration.hit(), new RandomDoubleDiceShaker());
-        play(new GameId("GAME-004"), GameConfiguration.teleport(), new RandomDoubleDiceShaker());
-        play(new GameId("GAME-005"), GameConfiguration.large(), new RandomDoubleDiceShaker());
-
-        play(new GameId("GAME-006"), GameConfiguration.basic(), new FixedDiceShaker(12, 10, 12));
+        play(new GameId("GAME-001"), GameConfiguration.basic());
+        play(new GameId("GAME-002"), GameConfiguration.singleDie());
+        play(new GameId("GAME-003"), GameConfiguration.exactEnd());
+        play(new GameId("GAME-004"), GameConfiguration.hit());
+        play(new GameId("GAME-005"), GameConfiguration.teleport());
+        play(new GameId("GAME-006"), GameConfiguration.large());
+       //fixed roll
+        play(new GameId("GAME-007"), GameConfiguration.basic(), new FixedDiceShaker(12, 10, 12));
     }
-    //to do: how to make this replayable, reusable etc.
-    private static void play(GameId gameId, GameConfiguration config, DiceShaker shaker) {
+
+    //dice comes from config
+    private static void play(GameId gameId, GameConfiguration config) {
+        play(gameId, config, config.diceConfig().factory().create());
+    }
+
+    //overload w dice passed in
+    private static void play(GameId gameId, GameConfiguration config, DiceShaker source) {
         GameFactory factory = config.boardSize().factory();
         Board board = factory.createBoard();
         List<Player> players = factory.createPlayers();
@@ -38,23 +46,22 @@ public class Main {
         EndRuleStrategy endRule = config.endRule().strategy();
         HitRuleStrategy hitRule = config.hitRule().strategy();
         WormholeLayout wormholes = config.wormholeLayout();
-        Iterator<DiceRoll> dice = shaker.iterator();
 
-        System.out.println("Game Rules: " + config.describe());
-
+        RecordingDiceShakerDecorator recorder = new RecordingDiceShakerDecorator(source);
+        Iterator<DiceRoll> dice = recorder.iterator();
         TurnCount totalTurns = new TurnCount();
-        List<DiceRoll> rolls = new ArrayList<>();
 
         System.out.println("########################################");
         System.out.println("#         BOARD GAME SIMULATION        #");
         System.out.println("########################################");
         System.out.println("Game ID: " + gameId.getId());
-        System.out.println("Game Rules: " + config.describe());
+        System.out.println("Board: " + board);
+        System.out.println("Number of Players: " + players.size());
+        System.out.println("Game Rules: " + config.describe()); //to do: update thismethod as print layout looks strange
+        System.out.println("########################################\n");
 
         for (Player player : new PlayerTurns(players)) {
-
             DiceRoll roll = dice.next();
-            rolls.add(roll);
             Position before = player.position();
 
             Position after = endRule.move(player.route(), before, roll);
@@ -74,19 +81,17 @@ public class Main {
             player.moveTo(after);
             player.recordTurn();
             totalTurns = totalTurns.increment();
+
             System.out.println(player + " turn " + player.turns() + " rolls " + roll);
             System.out.println(player + " moves from " + before + " to " + after);
             System.out.println("----------------------------------------");
 
             if (player.hasWon()) {
-                GameSummary summary = GameSummary.of(player, players, totalTurns, rolls);
+                GameSummary summary = GameSummary.of(player, players, totalTurns, recorder.rolls());
                 new StatisticsReport(new ConsoleReportPrinter(System.out)).print(summary);
-
-                new StatisticsReport(new MarkdownReportPrinter(System.out)).print(summary); //temp - remove later?
                 System.out.println();
                 return;
             }
-
         }
     }
 }
